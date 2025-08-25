@@ -1,0 +1,92 @@
+$schema: https://azuremlschemas.azureedge.net/promptflow/latest/Flow.schema.json
+environment:
+  python_requirements_txt: requirements.txt
+inputs:
+  file:
+    type: object
+outputs:
+  extracted_text:
+    type: string
+    reference: ${post_processing.output}
+nodes:
+- name: document_classifier
+  type: python
+  source:
+    type: code
+    path: document_classifier.py
+  inputs:
+    input: ${inputs.file}
+  aggregation: false
+- name: pdf_loader
+  type: python
+  source:
+    type: code
+    path: pdf_loader.py
+  inputs:
+    input: ${inputs.file}
+  activate:
+    when: ${document_classifier.output}
+    is: pdf
+- name: image_loader
+  type: python
+  source:
+    type: code
+    path: image_loader.py
+  inputs:
+    image_data: ${inputs.file}
+  activate:
+    when: ${document_classifier.output}
+    is: image
+- name: csv_loader
+  type: python
+  source:
+    type: code
+    path: csv_loader.py
+  inputs:
+    input: ${inputs.file}
+  activate:
+    when: ${document_classifier.output}
+    is: csv
+- name: xlsx_loader
+  type: python
+  source:
+    type: code
+    path: xlsx_loader.py
+  inputs:
+    input: ${inputs.file}
+  activate:
+    when: ${document_classifier.output}
+    is: xlsx
+- name: post_processing
+  type: python
+  source:
+    type: code
+    path: post_processing.py
+  inputs:
+    pdf_node: ${pdf_loader.output}
+    img_node: ${image_loader.output}
+    csv_node: ${csv_loader.output}
+    xlsx_node: ${xlsx_loader.output}
+    docx_node: ${docx_loader.output}
+    audio_video_node: ${audio_video_loader.output}
+  aggregation: false
+- name: docx_loader
+  type: python
+  source:
+    type: code
+    path: docx_loader.py
+  inputs:
+    input: ${inputs.file}
+  activate:
+    when: ${document_classifier.output}
+    is: docx
+- name: audio_video_loader
+  type: python
+  source:
+    type: code
+    path: audio_video_loader.py
+  inputs:
+    input: ${inputs.file}
+  activate:
+    when: ${document_classifier.output}
+    is: mp34
